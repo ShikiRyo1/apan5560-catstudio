@@ -40,4 +40,14 @@ class AdapterInstallTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'paths'): install_archive(self.archive,self.target,self.manifest)
         self.assertFalse((self.root/'escape.txt').exists())
 
+    def test_recognized_model_card_can_be_upgraded(self):
+        install_archive(self.archive, self.target, self.manifest)
+        previous = b"previous published model card"
+        (self.target / "MODEL_CARD.md").write_bytes(previous)
+        self.manifest["previous_document_sha256"] = {
+            "MODEL_CARD.md": hashlib.sha256(previous).hexdigest()
+        }
+        install_archive(self.archive, self.target, self.manifest)
+        self.assertEqual((self.target / "MODEL_CARD.md").read_bytes(), self.files["MODEL_CARD.md"])
+
 if __name__=='__main__': unittest.main()

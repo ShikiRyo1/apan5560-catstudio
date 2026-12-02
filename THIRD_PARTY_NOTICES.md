@@ -28,6 +28,6 @@ Verified against the upstream sources on 2026-10-18. Downloaded assets remain su
 
 CatStudio adds dataset integrity/split checks, automated caption cleaning, LoRA training, fixed paired evaluation, and a local web/API interface. The base-model weights, captioner and evaluator are not presented as models trained from scratch by the team. Assignment 1 model classes are copied unchanged and identified separately in `catstudio/legacy/provenance.json`.
 
-Training recipes follow the public Diffusers text-to-image LoRA approach; cite [the official guide](https://huggingface.co/docs/diffusers/training/lora) and Hu et al.'s [LoRA paper](https://arxiv.org/abs/2106.09685). Retain upstream license headers if copying further source code. AI assistance was used to develop and review project code, documentation and weak captions; measured output and evaluation must remain distinguishable from generated explanations.
+Training recipes follow the public Diffusers text-to-image LoRA approach; cite [the official guide](https://huggingface.co/docs/diffusers/training/lora) and Hu et al.'s [LoRA paper](https://arxiv.org/abs/2106.09685). Retain upstream license headers if copying further source code.
 
 The project does not claim ownership of AFHQ originals, pretrained weights, third-party code or all generated-image rights. See [LICENSING.md](LICENSING.md) for noncommercial adapter distribution and downstream model-use conditions.

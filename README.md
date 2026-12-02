@@ -202,5 +202,3 @@ To render the measured training and evaluation figures after both stages have co
 - Rombach, R., Blattmann, A., Lorenz, D., Esser, P., & Ommer, B. (2022). *High-Resolution Image Synthesis with Latent Diffusion Models*. CVPR. [Model](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5).
 - Hu, E. J., et al. (2022). *LoRA: Low-Rank Adaptation of Large Language Models*. ICLR. [Paper](https://arxiv.org/abs/2106.09685).
 - Li, J., Li, D., Xiong, C., & Hoi, S. (2022). *BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation*. ICML. [Caption model](https://huggingface.co/Salesforce/blip-image-captioning-base).
-
-Code and instructional text were developed with AI assistance. Model outputs and automated captions require evaluation; AI assistance does not establish course submission, team approval or a grade.

@@ -36,13 +36,22 @@ def install_archive(archive: Path, target: Path, manifest: dict) -> dict:
                 if sha256(staged/name) != expected[name]['sha256']:
                     raise ValueError(f'Adapter member checksum mismatch: {name}')
         # Verify every existing file before making any changes to the destination.
+        to_install = []
         for name in sorted(ALLOWED):
             old = target/name
-            if old.exists() and sha256(old) != expected[name]['sha256']:
+            if not old.exists():
+                to_install.append(name)
+                continue
+            current = sha256(old)
+            if current == expected[name]['sha256']:
+                continue
+            prior = manifest.get('previous_document_sha256', {})
+            if name not in {'MODEL_CARD.md', 'THIRD_PARTY_NOTICES.md'} or current != prior.get(name):
                 raise FileExistsError(f'A different adapter file already exists: {old}; archive it before changing the release')
+            to_install.append(name)
         target.mkdir(parents=True, exist_ok=True)
-        for name in sorted(ALLOWED):
-            if not (target/name).exists(): shutil.copy2(staged/name, target/name)
+        for name in to_install:
+            (staged/name).replace(target/name)
     return {'status':'verified_installed','target':str(target),
             'adapter_sha256':expected['pytorch_lora_weights.safetensors']['sha256'],
             'release_url':manifest['release_url']}

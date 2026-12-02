@@ -43,4 +43,4 @@ A single unblinded AI-assisted reviewer inspected the predetermined 16 seed-101 
 - SD1.5 model card: https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5
 - BLIP: https://huggingface.co/Salesforce/blip-image-captioning-base
 
-The base model is governed by CreativeML OpenRAIL-M. AFHQ is CC BY-NC 4.0 (NAVER Corporation); this project release is limited to noncommercial educational/research use and retains attribution and notice of changes. Complete source license texts accompany this adapter. No paid image API was used. Code and writing were developed with AI assistance and checked against actual execution evidence.
+The base model is governed by CreativeML OpenRAIL-M. AFHQ is CC BY-NC 4.0 (NAVER Corporation); this project release is limited to noncommercial educational/research use and retains attribution and notice of changes. Complete source license texts accompany this adapter. No paid image API was used.

@@ -1,8 +1,8 @@
 {
-  "archive_url": "https://github.com/ShikiRyo1/apan5560-catstudio/releases/download/v1.0.0/catstudio-afhq-lora-v1.0.0.zip",
-  "archive_name": "catstudio-afhq-lora-v1.0.0.zip",
-  "archive_sha256": "96e633d4804a8eb8a5d3c938918f94f4ae3e484f1420bcc30e9ed7c725141c99",
-  "release_url": "https://github.com/ShikiRyo1/apan5560-catstudio/releases/tag/v1.0.0",
+  "archive_url": "https://github.com/ShikiRyo1/apan5560-catstudio/releases/download/v1.0.1/catstudio-afhq-lora-v1.0.1.zip",
+  "archive_name": "catstudio-afhq-lora-v1.0.1.zip",
+  "archive_sha256": "6f887ae15ff25fecbf0424bc2af249480bf4590c9374666be2ee307a2f4a0ced",
+  "release_url": "https://github.com/ShikiRyo1/apan5560-catstudio/releases/tag/v1.0.1",
   "files": {
     "pytorch_lora_weights.safetensors": {
       "bytes": 6414992,
@@ -13,8 +13,8 @@
       "sha256": "dd78f6695e50c8b6c0a78b2fdee1307e79f026c48d697a05b05a4aa2f3cbfc85"
     },
     "MODEL_CARD.md": {
-      "bytes": 5409,
-      "sha256": "f52d6afd751aad38fb743863853d0f2a9c2c6e09b302c62748e468dc4ba5378b"
+      "bytes": 5311,
+      "sha256": "181704553b55a5ebf1d10730c1c92d24baa8c0f8141e92375e9d699da63469dd"
     },
     "LICENSE_BASE_MODEL.txt": {
       "bytes": 14385,
@@ -29,8 +29,12 @@
       "sha256": "c42f2346164e6ad16d4492e7eba3d79be2e215d62b8e19e5a3b8fd97c1e344b7"
     },
     "THIRD_PARTY_NOTICES.md": {
-      "bytes": 4747,
-      "sha256": "af77db1d7517deb28bd30e7b26c24393915a072f441ddc520f1be277b67cf814"
+      "bytes": 4567,
+      "sha256": "77ce9a1123cb6a9328b2fac9d8f6dcbfe1d1c306565683b79fa8bdf781d29645"
     }
+  },
+  "previous_document_sha256": {
+    "MODEL_CARD.md": "f52d6afd751aad38fb743863853d0f2a9c2c6e09b302c62748e468dc4ba5378b",
+    "THIRD_PARTY_NOTICES.md": "af77db1d7517deb28bd30e7b26c24393915a072f441ddc520f1be277b67cf814"
   }
 }

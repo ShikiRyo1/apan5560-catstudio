@@ -46,6 +46,13 @@ def select(run_name):
     (target / "ADAPTER_PROVENANCE.json").write_text(
         json.dumps(provenance, indent=2), encoding="utf-8"
     )
+    # The evaluated release has a full results section for this specific set of weights.
+    repo = Path(__file__).resolve().parents[1]
+    release = json.loads((repo / "config/adapter_release.json").read_text(encoding="utf-8"))
+    if digest == release["files"]["pytorch_lora_weights.safetensors"]["sha256"]:
+        shutil.copyfile(repo / "results/MODEL_CARD.md", target / "MODEL_CARD.md")
+        print(json.dumps(provenance, indent=2))
+        return
     text = f"""# CatStudio AFHQ LoRA — model card
 
 ## Intended use
@@ -74,7 +81,7 @@ Training captions contain no reliable pose/background labels, so those capabilit
 - SD1.5 model card: https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5
 - BLIP: https://huggingface.co/Salesforce/blip-image-captioning-base
 
-The base model is governed by CreativeML OpenRAIL-M. AFHQ is CC BY-NC 4.0 (NAVER Corporation); this project release is limited to noncommercial educational/research use and retains attribution and notice of changes. Complete source license texts accompany this adapter. No paid image API was used. Code and writing were developed with AI assistance and checked against actual execution evidence.
+The base model is governed by CreativeML OpenRAIL-M. AFHQ is CC BY-NC 4.0 (NAVER Corporation); this project release is limited to noncommercial educational/research use and retains attribution and notice of changes. Complete source license texts accompany this adapter. No paid image API was used.
 """
     (target / "MODEL_CARD.md").write_text(text, encoding="utf-8")
     print(json.dumps(provenance, indent=2))
