@@ -6,7 +6,9 @@ The adapter changed the generated portraits and slightly increased the image–t
 
 The color proxy agreed with the requested category for 59 of 64 base images and 62 of 64 LoRA images. Its interval touched zero. Pattern and pose proxy agreement each increased by three images, but both difference intervals crossed zero. Within-prompt diversity decreased from 0.0478 to 0.0452, also with an interval crossing zero. These results do not support a consistent gain across attributes or diversity.
 
-The independent visual audit is important because the pose proxy did not capture an obvious failure. Across the 16 seed-101 prompts, the base model met the requested pose in 10 images, missed it in five, and had one ambiguous view. LoRA met eight and missed eight: every three-quarter or profile request in that subset produced an approximately frontal cat. Both models produced recognizable cats with the requested broad colors and patterns in this small audit. These observations come from one unblinded AI-assisted reviewer, not a human preference experiment or a population accuracy estimate.
+After the experiment, we split the same [per-image scores](per_image_metrics.json) by requested angle. For the 32 front-view requests, the automated pose count rose from 15 matches with the base model to 25 with LoRA. Across the other 32 requests (24 three-quarter and 8 side-profile), it fell from 10 to 3.
+
+We also inspected the images at one seed. Across the 16 seed-101 prompts, the base model met the requested pose in 10 images, missed it in five, and had one ambiguous view. LoRA met eight and missed eight. Every three-quarter or profile request in that subset produced an approximately frontal cat. Both models produced recognizable cats with the requested broad colors and patterns in this small audit. One reviewer used AI assistance and could see which model made each image.
 
 | Fixed visual audit, seed 101 | Base: met / not met / uncertain | LoRA: met / not met / uncertain |
 |---|---:|---:|
