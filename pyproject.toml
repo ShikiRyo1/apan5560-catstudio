@@ -16,7 +16,7 @@ dependencies = {file = ["requirements.txt"]}
 include = ["catstudio*"]
 
 [tool.setuptools.package-data]
-catstudio = ["static/*", "static/licenses/*", "legacy/provenance.json"]
+catstudio = ["static/*", "static/licenses/*", "static/swagger-ui/*", "legacy/provenance.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

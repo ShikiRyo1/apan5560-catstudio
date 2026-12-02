@@ -7,6 +7,7 @@ measure diffusion quality or demonstrate that the real model can run.
 import base64
 from io import BytesIO
 from pathlib import Path
+import re
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -59,6 +60,20 @@ def test_frontend_and_openapi_document_real_endpoint(setup):
     assert "CatStudio" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
     assert "/portraits" in client.get("/openapi.json").json()["paths"]
+
+
+def test_interactive_docs_load_local_assets(setup):
+    client, *_ = setup
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert "SwaggerUIBundle" in docs.text
+    assert "url: '/openapi.json'" in docs.text
+    resources = re.findall(r'(?:href|src)="([^"]+)"', docs.text)
+    assert len(resources) == 3
+    for path in resources:
+        assert path.startswith("/static/swagger-ui/")
+        assert client.get(path).status_code == 200
+    assert client.get("/docs/oauth2-redirect").status_code == 200
 
 
 def test_image_and_settings_roundtrip_using_test_double(setup):

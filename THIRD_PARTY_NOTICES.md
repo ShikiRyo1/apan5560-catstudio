@@ -12,6 +12,7 @@ Verified against the upstream sources on 2026-10-18. Downloaded assets remain su
 | PyTorch / TorchVision | Tensor computation, training and inference | [PyTorch](https://github.com/pytorch/pytorch), [TorchVision](https://github.com/pytorch/vision); licenses and bundled notices retained in installed distributions |
 | Diffusers / Transformers / PEFT / Accelerate / Hugging Face Hub | Pipeline, text/image encoders, adapters and public asset downloads | [Hugging Face](https://github.com/huggingface); respective upstream licenses retained in installed distributions |
 | FastAPI / Uvicorn / Pydantic / Starlette | API, server and request validation | Respective project authors; exact versions recorded in dependency files; licenses remain in installed distributions |
+| Swagger UI 5.36.0 | Offline interactive API documentation at `/docs` | SmartBear Software and contributors. The JS, CSS, favicon, Apache 2.0 license, NOTICE and bundle notices in `catstudio/static/swagger-ui/` come from the [official npm distribution](https://registry.npmjs.org/swagger-ui-dist/-/swagger-ui-dist-5.36.0.tgz). |
 | NumPy / Pillow / ImageHash / SciPy / PyWavelets / Safetensors | Array/image processing, duplicate screening and weight format | Respective project authors; installed distribution licenses apply |
 
 ## Model and dataset identity

@@ -19,6 +19,7 @@ import time
 from typing import Annotated, Callable
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.openapi.docs import get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -92,12 +93,30 @@ def create_app(settings: Settings | None = None, engine_factory: Callable | None
         app.state.embeddings = None
 
     app = FastAPI(
-        title="CatStudio", version="1.0.0", lifespan=lifespan,
+        title="CatStudio", version="1.0.0", lifespan=lifespan, docs_url=None,
         description=("Local text-to-cat diffusion with a base/LoRA comparison. "
                      "Extends Assignment 1: /embedding and /generate remain available. "
                      "Cat portraits use /portraits. All model files stay on this machine."),
     )
     app.mount("/static", StaticFiles(directory=PACKAGE_ROOT / "static"), name="static")
+
+    @app.get("/docs", include_in_schema=False)
+    def api_docs(request: Request):
+        root = request.scope.get("root_path", "").rstrip("/")
+        assets = f"{root}/static/swagger-ui"
+        return get_swagger_ui_html(
+            openapi_url=f"{root}{app.openapi_url}",
+            title=f"{app.title} - Swagger UI",
+            swagger_js_url=f"{assets}/swagger-ui-bundle.js",
+            swagger_css_url=f"{assets}/swagger-ui.css",
+            swagger_favicon_url=f"{assets}/favicon-32x32.png",
+            oauth2_redirect_url=f"{root}{app.swagger_ui_oauth2_redirect_url}",
+            swagger_ui_parameters={"validatorUrl": None},
+        )
+
+    @app.get(app.swagger_ui_oauth2_redirect_url, include_in_schema=False)
+    def swagger_oauth_redirect():
+        return get_swagger_ui_oauth2_redirect_html()
 
     @app.get("/", include_in_schema=False)
     def index():

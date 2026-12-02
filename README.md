@@ -135,11 +135,12 @@ If `/health` says files are present, that is **not** proof that inference succee
 
 ## Use the application
 
-1. Write a short English description or select an example. Chinese instructions explain the controls; this model is tested with English prompts.
-2. Select **CatStudio · trained LoRA** or **Original · base model**.
-3. Choose a seed. Keep prompt, seed, steps and guidance fixed for a base/LoRA comparison. Exact pixels may still differ across devices/software versions.
-4. Click **Generate portrait**. The server handles one portrait at a time. A second concurrent request receives HTTP 409.
-5. Inspect the result, download the PNG and, if needed, its JSON generation record. The browser keeps the current result in memory; download it to retain it.
+1. Write your own description in English, or click one of the three examples and edit it. The gray tabby shown when you open the page is a sample from our evaluation.
+2. Choose **CatStudio LoRA** or **Original base** and click **Generate portrait**. Open **Fine-tune the controls** if you want to change the number of steps, guidance or LoRA strength. The seed sets the starting noise.
+3. To see what the adapter changes, click **Compare with Original** or **Compare with CatStudio** under your result. The app runs the other model with the first portrait’s saved prompt, seed and settings, even if you have already edited the form. LoRA strength applies only to CatStudio.
+4. Each portrait has its own **Download PNG**, **Download JSON** and **Generation record**. The JSON includes the request and the model that actually ran. Save the files before refreshing the page or starting another pair. An unsuccessful request leaves your last images available.
+
+The server handles one portrait at a time. A second concurrent request receives HTTP 409. Exact pixels may differ across devices or software versions.
 
 Images can miss requested colors, facial details or composition. Automatic safety filtering is retained; a filtered result is reported explicitly. The app is for cat portraits, and its controls do not imply that every arbitrary prompt will be followed.
 

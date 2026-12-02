@@ -3,117 +3,270 @@
 const byId = (id) => document.getElementById(id);
 const form = byId("portrait-form");
 const promptInput = byId("prompt");
+const modelInput = byId("model-choice");
+const strengthInput = byId("adapter-scale");
+const generateButton = byId("generate-button");
+const compareButton = byId("compare-button");
 const statusBox = byId("status");
+const examples = [...form.querySelectorAll("[data-example]")];
+const modelNames = { lora: "Trained LoRA", base: "Original base" };
+const modelKeys = { sd15_catstudio_lora: "lora", sd15_base: "base" };
+const idleMessage = statusBox.textContent;
+let health = null;
+let healthRevision = 0;
 let generating = false;
-let lastRecord = null;
-let currentImageURL = null;
+let primary = null;
+let comparison = null;
+let lastRunMessage = "";
 
 function showStatus(message, kind = "") {
   statusBox.textContent = message;
-  statusBox.className = `status ${kind}`;
+  statusBox.className = "status " + kind;
 }
 
-function countCharacters() {
-  byId("character-count").textContent = `${promptInput.value.length} / 500`;
+function updatePrompt() {
+  const text = promptInput.value;
+  promptInput.setCustomValidity(text && text.trim().length < 5 ? "Write at least 5 characters in your description." : "");
+  byId("character-count").textContent = text.length + " / 500";
+  examples.forEach((button) => button.classList.toggle("matches", button.dataset.example === text));
+}
+
+function updateModel() {
+  const useAdapter = modelInput.value === "lora";
+  strengthInput.disabled = !useAdapter;
+  byId("model-help").textContent = useAdapter
+    ? "CatStudio uses our trained adapter. The seed sets the starting noise."
+    : "Original uses the base model alone. The seed sets the starting noise.";
+}
+
+function syncButtons() {
+  const available = !generating && health && health.base_files_present && health.status !== "busy";
+  generateButton.disabled = !available || (modelInput.value === "lora" && !health.adapter_files_present);
+  compareButton.hidden = !primary || Boolean(comparison);
+  byId("compare-help").hidden = compareButton.hidden;
+  if (!primary || comparison) return;
+  const toBase = primary.model === "lora";
+  const missingAdapter = !toBase && health && !health.adapter_files_present;
+  compareButton.textContent = toBase ? "Compare with Original" : "Compare with CatStudio";
+  compareButton.disabled = !available || missingAdapter;
+  byId("compare-help").textContent = missingAdapter
+    ? "Install the trained adapter to compare with CatStudio. 请先安装 LoRA 权重。"
+    : "Use this portrait’s prompt, seed and settings for the other model. 沿用本图参数，比较两个模型。";
+}
+
+function healthLabel(text, kind) {
+  byId("health-label").textContent = text;
+  byId("health-label").className = "health " + kind;
 }
 
 async function refreshHealth() {
   if (generating) return;
+  const revision = ++healthRevision;
   try {
     const response = await fetch("/health", { cache: "no-store" });
     if (!response.ok) throw new Error("Health request failed");
     const { portrait } = await response.json();
-    byId("generate-button").disabled = !portrait.base_files_present || portrait.status === "busy";
-    if (!portrait.base_files_present) {
-      showStatus("Model files are missing. Follow the README setup. / 尚未安装模型，请先按 README 配置。", "error");
-    } else if (portrait.status === "busy") {
-      showStatus("Another generation is running. / 另一个生成任务正在运行，请稍候。");
-    } else if (portrait.last_error) {
-      showStatus(`Last run failed: ${portrait.last_error}`, "error");
+    if (revision !== healthRevision) return;
+    health = portrait;
+    modelInput.querySelector('[value="lora"]').disabled = !health.adapter_files_present;
+    if (!health.adapter_files_present) modelInput.value = "base";
+    updateModel();
+    let issue = "";
+    if (!health.base_files_present) {
+      healthLabel("Base model files missing", "error");
+      issue = "Install the base model using the README. 请先按 README 安装基础模型。";
+    } else if (health.status === "busy") {
+      healthLabel("Local model busy", "wait");
+      issue = "The server is generating another portrait. 另一个任务正在生成，请稍候。";
+    } else if (!health.adapter_files_present) {
+      healthLabel("Base available · LoRA missing", "wait");
+    } else if (health.model_loaded) {
+      healthLabel("Model loaded · " + health.device_loaded, "ready");
     } else {
-      const modelLabel = portrait.model_loaded ? `Model loaded on ${portrait.device_loaded}` : "Model files found · loads on first use";
-      const adapterLabel = portrait.adapter_files_present ? "LoRA files found" : "LoRA missing · select Base model";
-      showStatus(`${modelLabel}. ${adapterLabel}.`);
+      healthLabel("Local model files available", "ready");
     }
-    const loraOption = byId("model-choice").querySelector('[value="lora"]');
-    loraOption.disabled = !portrait.adapter_files_present;
-    if (!portrait.adapter_files_present) byId("model-choice").value = "base";
+    if (!lastRunMessage) {
+      if (issue) showStatus(issue, health.status === "busy" ? "" : "error");
+      else if (health.last_error) showStatus("Last model error: " + health.last_error, "error");
+      else showStatus(idleMessage);
+    }
   } catch {
-    byId("generate-button").disabled = true;
-    showStatus("Cannot reach the local server. Start it with the README command. / 无法连接本机服务。", "error");
+    if (revision !== healthRevision) return;
+    health = null;
+    healthLabel("Local server offline", "error");
+    if (!lastRunMessage) showStatus("Cannot reach the local server. Start it using the README. 无法连接本机服务。", "error");
+  }
+  syncButtons();
+}
+
+function readRequest() {
+  const strength = strengthInput.valueAsNumber;
+  return Object.freeze({
+    prompt: promptInput.value.trim(),
+    seed: byId("seed").valueAsNumber,
+    model_choice: modelInput.value,
+    num_steps: byId("num-steps").valueAsNumber,
+    guidance_scale: byId("guidance-scale").valueAsNumber,
+    adapter_scale: Number.isFinite(strength) && strength >= 0 && strength <= 1.5 ? strength : 1,
+  });
+}
+
+async function requestPortrait(request) {
+  const response = await fetch("/portraits", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = result?.detail;
+    const message = Array.isArray(detail) ? detail.map((item) => item.msg).join(", ") : detail;
+    throw new Error("HTTP " + response.status + (message ? " · " + message : " " + response.statusText));
+  }
+  if (!result?.image_base64 || !modelKeys[result.metadata?.actual_model]) {
+    throw new Error("The server returned an incomplete portrait record.");
+  }
+  const model = modelKeys[result.metadata.actual_model];
+  if (model !== request.model_choice) throw new Error("The server returned a different model. Please retry.");
+  const bytes = Uint8Array.from(atob(result.image_base64), (character) => character.charCodeAt(0));
+  const imageURL = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+  try {
+    const preview = new Image();
+    preview.src = imageURL;
+    await preview.decode();
+  } catch {
+    URL.revokeObjectURL(imageURL);
+    throw new Error("The server returned an unreadable image. Please retry.");
+  }
+  return { model, imageURL, record: { request, result: result.metadata } };
+}
+
+function renderPortrait(item, second) {
+  const image = byId(second ? "comparison-image" : "result-image");
+  const download = byId(second ? "download-comparison" : "download");
+  const summary = byId(second ? "comparison-summary" : "result-summary");
+  const record = byId(second ? "comparison-metadata" : "metadata");
+  const panel = byId(second ? "comparison-metadata-panel" : "metadata-panel");
+  const { request, result } = item.record;
+  image.src = item.imageURL;
+  image.alt = modelNames[item.model] + " portrait: " + request.prompt;
+  image.hidden = false;
+  download.href = item.imageURL;
+  download.download = "catstudio-" + item.model + "-seed" + request.seed + ".png";
+  download.hidden = false;
+  record.textContent = JSON.stringify(item.record, null, 2);
+  panel.open = false;
+  panel.hidden = false;
+  const seconds = Number.isFinite(result.api_elapsed_seconds) ? " · " + result.api_elapsed_seconds.toFixed(1) + "s" : "";
+  summary.textContent = modelNames[item.model] + " · seed " + request.seed + seconds;
+}
+
+function displayResult(item, second) {
+  const grid = byId("output-grid");
+  if (second) {
+    comparison = item;
+    renderPortrait(item, true);
+    byId("comparison-card").hidden = false;
+    grid.classList.add("paired");
+    byId("output-heading").textContent = "Model comparison";
+    byId("output-heading-zh").textContent = "模型对照";
+  } else {
+    const previous = primary;
+    primary = item;
+    renderPortrait(item, false);
+    if (previous) URL.revokeObjectURL(previous.imageURL);
+    if (comparison) {
+      byId("comparison-card").hidden = true;
+      byId("comparison-image").removeAttribute("src");
+      byId("download-comparison").removeAttribute("href");
+      URL.revokeObjectURL(comparison.imageURL);
+      comparison = null;
+    }
+    grid.classList.remove("paired");
+    byId("empty-state").hidden = true;
+    byId("sample-caption").hidden = true;
+    byId("primary-actions").hidden = false;
+    byId("used-prompt-text").textContent = primary.record.request.prompt;
+    byId("used-prompt").hidden = false;
+    byId("output-heading").textContent = "Your portrait";
+    byId("output-heading-zh").textContent = "生成结果";
   }
 }
 
-document.querySelectorAll("[data-example]").forEach((button) => {
-  button.addEventListener("click", () => { promptInput.value = button.dataset.example; countCharacters(); });
-});
-promptInput.addEventListener("input", countCharacters);
-
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (generating || !form.reportValidity()) return;
-  const request = {
-    prompt: promptInput.value.trim(),
-    seed: Number(byId("seed").value),
-    model_choice: byId("model-choice").value,
-    num_steps: Number(byId("num-steps").value),
-    guidance_scale: Number(byId("guidance-scale").value),
-    adapter_scale: Number(byId("adapter-scale").value),
-  };
+async function generate(request, second) {
+  if (generating) return;
   generating = true;
-  byId("generate-button").disabled = true;
+  ++healthRevision;
+  syncButtons();
+  const progress = second ? "Generating the comparison…" : "Generating your portrait…";
+  byId("generate-label").textContent = second ? "Comparing…" : "Generating…";
   byId("busy-overlay").hidden = false;
+  byId("busy-title").textContent = progress;
   byId("elapsed").textContent = "0 seconds";
-  showStatus("Generating locally. This may take several minutes on CPU. / 正在本机生成，CPU 可能需要数分钟。");
+  healthLabel("Generating locally", "wait");
+  showStatus(progress + " 首次在 CPU 上生成可能需要几分钟。");
+  if (window.matchMedia("(max-width: 760px)").matches) {
+    byId("output-heading").scrollIntoView({ block: "start" });
+  }
   const started = performance.now();
-  const timer = setInterval(() => { byId("elapsed").textContent = `${Math.floor((performance.now() - started) / 1000)} seconds`; }, 1000);
+  const timer = setInterval(() => {
+    byId("elapsed").textContent = Math.floor((performance.now() - started) / 1000) + " seconds";
+  }, 1000);
   try {
-    const response = await fetch("/portraits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
-    const result = await response.json();
-    if (!response.ok) {
-      const detail = typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail);
-      throw new Error(detail || `HTTP ${response.status}`);
+    const item = await requestPortrait(request);
+    displayResult(item, second);
+    lastRunMessage = second
+      ? "Both portraits use the same description and seed. 两张图可以分别下载。"
+      : "Portrait ready. Download the image or compare it with the other model. 头像已生成。";
+    if (item.record.result.prompt_was_truncated) {
+      lastRunMessage += " The model shortened your prompt. Use a shorter description to include every detail. 描述超出模型长度。";
     }
-    const bytes = Uint8Array.from(atob(result.image_base64), (character) => character.charCodeAt(0));
-    const imageURL = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
-    if (currentImageURL) URL.revokeObjectURL(currentImageURL);
-    currentImageURL = imageURL;
-    byId("result-image").src = imageURL;
-    byId("result-image").alt = `Generated cat portrait: ${request.prompt}`;
-    byId("result-image").hidden = false;
-    byId("empty-state").hidden = true;
-    byId("download").href = imageURL;
-    byId("download").download = `catstudio-${request.model_choice}-seed${request.seed}.png`;
-    byId("download").hidden = false;
-    lastRecord = { request, result: result.metadata };
-    byId("metadata").textContent = JSON.stringify(lastRecord, null, 2);
-    byId("metadata-panel").hidden = false;
-    const seconds = ((performance.now() - started) / 1000).toFixed(1);
-    byId("result-summary").textContent = `${request.model_choice === "lora" ? "Trained LoRA" : "Base model"} · seed ${request.seed} · ${seconds}s`;
-    const promptNote = result.metadata.prompt_was_truncated
-      ? " The description exceeded the model's text limit. Shorten it for a complete prompt. / 描述超过模型的文本长度限制，请缩短后重试。"
-      : " Inspect its details and try the other model with the same settings. / 可用相同参数比较另一模型。";
-    showStatus(`Portrait generated. / 已生成。${promptNote}`, "success");
+    showStatus(lastRunMessage, "success");
   } catch (error) {
-    showStatus(`${error.message} / 本次未生成新图；如有旧图，保留供查看。`, "error");
+    lastRunMessage = (error.message || "The request failed.") + (primary ? " 之前生成的结果已保留。" : " 请重试。");
+    showStatus(lastRunMessage, "error");
   } finally {
     clearInterval(timer);
     generating = false;
+    byId("generate-label").textContent = "Generate portrait";
     byId("busy-overlay").hidden = true;
-    byId("generate-button").disabled = false;
+    syncButtons();
+    refreshHealth();
   }
-});
+}
 
-byId("download-record").addEventListener("click", () => {
-  if (!lastRecord) return;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(lastRecord, null, 2)], { type: "application/json" }));
+function downloadRecord(item) {
+  if (!item) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(item.record, null, 2)], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `catstudio-record-seed${lastRecord.request.seed}.json`;
+  link.download = "catstudio-record-" + item.model + "-seed" + item.record.request.seed + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+}
 
-countCharacters();
+examples.forEach((button) => button.addEventListener("click", () => {
+  promptInput.value = button.dataset.example;
+  updatePrompt();
+  promptInput.focus({ preventScroll: true });
+}));
+promptInput.addEventListener("input", updatePrompt);
+modelInput.addEventListener("change", () => { updateModel(); syncButtons(); });
+form.addEventListener("invalid", (event) => {
+  const advanced = event.target.closest("details");
+  if (advanced) advanced.open = true;
+}, true);
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  updatePrompt();
+  if (!generateButton.disabled && form.reportValidity()) generate(readRequest(), false);
+});
+compareButton.addEventListener("click", () => {
+  if (!primary || compareButton.disabled || comparison) return;
+  const model = primary.model === "lora" ? "base" : "lora";
+  generate(Object.freeze({ ...primary.record.request, model_choice: model }), true);
+});
+byId("download-record").addEventListener("click", () => downloadRecord(primary));
+byId("download-comparison-record").addEventListener("click", () => downloadRecord(comparison));
+updatePrompt();
+updateModel();
 refreshHealth();
-setInterval(() => { if (!generating && !lastRecord) refreshHealth(); }, 15000);
+setInterval(refreshHealth, 15000);
