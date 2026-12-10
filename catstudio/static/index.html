@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>CatStudio · Cat portrait studio</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="#studio" aria-label="CatStudio home"><span class="brand-icon" aria-hidden="true">C</span>CatStudio</a>
+      <nav class="site-nav" aria-label="Resources">
+        <a href="/docs" target="_blank" rel="noopener noreferrer">API docs <span aria-hidden="true">↗</span></a>
+        <a href="/static/terms.html" target="_blank" rel="noopener noreferrer">Use &amp; licenses <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main id="studio" tabindex="-1">
+      <div class="intro">
+        <div>
+          <h1>Make a cat portrait</h1>
+          <p>Write a short description in English.</p>
+        </div>
+        <span id="health-label" class="health" role="status">Checking local model…</span>
+      </div>
+
+      <div class="studio">
+        <form id="portrait-form" class="controls" aria-labelledby="composer-heading">
+          <div class="card-heading"><h2 id="composer-heading">Describe your cat</h2></div>
+          <label for="prompt">English description</label>
+          <p class="help" id="prompt-help">Try a coat color, camera angle and background.</p>
+          <textarea id="prompt" name="prompt" rows="3" minlength="5" maxlength="500" required aria-describedby="prompt-help character-count">A close-up portrait of an orange and white cat, round face, looking at the camera, soft natural light, plain cream background</textarea>
+          <div class="prompt-footer"><span>Try an example</span><span id="character-count">125 / 500</span></div>
+          <div class="examples" role="group" aria-label="Example prompts">
+            <button type="button" data-example="A close-up portrait of an orange and white cat, round face, looking at the camera, soft natural light, plain cream background">Orange &amp; white</button>
+            <button type="button" data-example="A close-up portrait of a black cat, looking at the camera, soft natural light, plain gray background">Black cat</button>
+            <button type="button" data-example="A close-up portrait of a gray tabby cat, ears upright, looking at the camera, soft natural light, plain cream background">Gray tabby</button>
+          </div>
+
+          <div class="field-row">
+            <div class="field"><label for="model-choice">Model</label>
+              <select id="model-choice" aria-describedby="model-help">
+                <option value="lora">CatStudio LoRA</option>
+                <option value="base">Original base</option>
+              </select>
+            </div>
+            <div class="field"><label for="seed">Seed</label>
+              <input id="seed" type="number" value="42" min="0" max="4294967295" step="1" required aria-describedby="model-help">
+            </div>
+          </div>
+          <p id="model-help" class="help field-help">CatStudio uses our trained adapter. The seed sets the starting noise.</p>
+          <details class="advanced">
+            <summary>Fine-tune the controls</summary>
+            <div class="advanced-grid">
+              <div class="field"><label for="num-steps">Steps</label><input id="num-steps" type="number" value="20" min="5" max="50" step="1" required></div>
+              <div class="field"><label for="guidance-scale">Guidance</label><input id="guidance-scale" type="number" value="7.5" min="1" max="15" step="0.5" required></div>
+              <div class="field"><label for="adapter-scale">LoRA strength</label><input id="adapter-scale" type="number" value="1" min="0" max="1.5" step="0.1" required></div>
+            </div>
+            <p class="help">More steps take longer. Guidance sets the influence of your words. LoRA strength applies to CatStudio only.</p>
+          </details>
+          <button type="submit" id="generate-button" class="primary" disabled><span id="generate-label">Generate portrait</span><span aria-hidden="true">→</span></button>
+          <p class="timing-note">The first request loads the model and may take several minutes on a CPU.</p>
+          <noscript><p>Enable JavaScript in your browser to generate and download a portrait.</p></noscript>
+        </form>
+
+        <section class="result-panel" aria-labelledby="output-heading">
+          <div class="card-heading"><h2 id="output-heading" tabindex="-1">Example portrait</h2></div>
+          <p class="used-prompt" id="used-prompt" hidden><strong>Prompt used</strong> <span id="used-prompt-text"></span></p>
+          <div class="output-grid" id="output-grid">
+            <article class="output-card" aria-label="First portrait">
+              <div class="preview" id="preview">
+                <!-- Evaluation output p08, seed 101 (LoRA), 20 steps, guidance 7.5.
+                     Source: 06_Results/evaluation/images/lora/p08_s101.png. -->
+                <figure class="sample" id="empty-state">
+                  <img src="/static/example-gray-tabby.png" width="512" height="512" alt="Example from the trained model: front portrait of a gray tabby cat">
+                  <figcaption>Studio example</figcaption>
+                </figure>
+                <img id="result-image" width="512" height="512" alt="Generated cat portrait" hidden>
+                <div id="busy-overlay" class="busy-overlay" hidden>
+                  <div class="spinner" aria-hidden="true"></div><strong id="busy-title">Creating your portrait…</strong>
+                  <span id="elapsed">0 seconds</span>
+                </div>
+              </div>
+              <div class="sample-caption" id="sample-caption"><strong>Gray tabby, front view</strong><span>Trained LoRA · seed 101</span></div>
+              <div class="downloads" id="primary-actions" hidden>
+                <p class="result-summary" id="result-summary"></p>
+                <div class="download-row"><a id="download" class="download" download="catstudio.png" hidden>Download PNG</a><button id="download-record" class="quiet" type="button">Download JSON</button></div>
+                <details id="metadata-panel" class="metadata" hidden><summary>Generation record</summary><pre id="metadata"></pre></details>
+              </div>
+            </article>
+            <article class="output-card" id="comparison-card" aria-label="Comparison portrait" hidden>
+              <div class="preview"><img id="comparison-image" width="512" height="512" alt="Comparison cat portrait"></div>
+              <div class="downloads">
+                <p class="result-summary" id="comparison-summary"></p>
+                <div class="download-row"><a id="download-comparison" class="download" download>Download PNG</a><button id="download-comparison-record" class="quiet" type="button">Download JSON</button></div>
+                <details id="comparison-metadata-panel" class="metadata"><summary>Generation record</summary><pre id="comparison-metadata"></pre></details>
+              </div>
+            </article>
+          </div>
+          <button type="button" id="compare-button" class="compare" aria-describedby="compare-help" hidden>Compare with Original</button>
+          <p class="help compare-help" id="compare-help" hidden>Generate a second portrait with the same prompt, seed and settings.</p>
+          <div id="status" class="status" role="status" aria-live="polite">Your generated portrait will appear here.</div>
+        </section>
+      </div>
+    </main>
+    <footer><span>CatStudio · Applied Generative AI</span><span>Local generation · AFHQ · Noncommercial coursework</span></footer>
+  </div>
+</body>
+</html>

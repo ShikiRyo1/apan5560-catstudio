@@ -1,0 +1,7 @@
+{
+  "train_pixabay_cat_000154": {
+    "caption": "a portrait photograph of a cat",
+    "reason": "In the 48-image sample, BLIP labeled a brown and cream colorpoint cat as black and white. The revised caption omits the coat color.",
+    "review_type": "Visual check of a sample of weak labels"
+  }
+}
